@@ -499,7 +499,7 @@ struct IssuesView: View {
         .sheet(isPresented: $adding) {
             // A new issue goes where the person looks: their own lane gets it for them, every other place the backlog.
             // A board column gives its status, priority, group or label.
-            let col = isBoard && !lanes ? (columns(shown).first { $0.key == column } ?? columns(shown).first)?.key : nil
+            let col = (cols.first { $0.key == column } ?? cols.first)?.key
             let colGroup = groupBy == .group ? col.flatMap { $0.isEmpty ? nil : $0 } : nil
             let colLabel = groupBy == .label ? col.flatMap { k in k == IssueRules.noLabel ? nil : (store.issueList?.labels.first { $0.name.lowercased() == k }?.name ?? k) } : nil
             IssueEditor(issue: nil, defaultGroup: colGroup ?? (groupFilter == "all" ? nil : groupFilter), mine: lanes && currentLane == .people,

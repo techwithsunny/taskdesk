@@ -137,7 +137,7 @@ fun IssuesScreen(
     val ctx = IssueRules.GroupCtx(list.me, list.people.map { it.id }, list.groups.map { it.id }, list.labels.map { it.name })
     val cmp = IssueRules.sorter(view.order, view.desc)
     val lanes = !view.list && view.groupBy == IssueRules.GroupBy.WHO
-    val taskOf = { id: String? -> id?.let { t -> tasks.firstOrNull { it.id == t } } }
+    val byTaskId = remember(tasks) { tasks.associateBy { it.id } }
     val shown = IssueRules.filter(list.issues, view.who, group?.takeIf { g -> list.groups.any { it.id == g } }, query, list.me)
     // The board's columns by another grouping: one at a time, picked in a row of chips.
     val columns = if (view.list || lanes) emptyList() else
@@ -226,7 +226,7 @@ fun IssuesScreen(
             val row: @Composable (Issue) -> Unit = { i ->
                 // A card with room to the screen's edges (16 dp, like the chips above it).
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp)).border(0.5.dp, p.line, RoundedCornerShape(12.dp))) {
-                    IssueSwipeRow(i, list, taskOf(i.agentTask), enabled = !offline, onDone = { actions.done(i) }, onReopen = { actions.edit(i, mapOf("status" to "todo")) }) { editing = i.id }
+                    IssueSwipeRow(i, list, i.agentTask?.let(byTaskId::get), enabled = !offline, onDone = { actions.done(i) }, onReopen = { actions.edit(i, mapOf("status" to "todo")) }) { editing = i.id }
                 }
             }
             if (lanes) {
@@ -289,7 +289,7 @@ fun IssuesScreen(
     if (display) DisplaySheet(view, onDismiss = { display = false }) { actions.view(it) }
 
     editing?.let { id -> list.issues.firstOrNull { it.id == id } }?.let { i ->
-        IssueEditor(i, list, tasks, starting = starting == i.id, offline = offline, onDismiss = { editing = null },
+        IssueEditor(i, list, byTaskId, starting = starting == i.id, offline = offline, onDismiss = { editing = null },
             onOpenTask = { t -> editing = null; actions.openTask(t) },
             onStartAgent = { editing = null; actions.startAgent(i) },
         ) { fields, agent ->
@@ -305,7 +305,7 @@ fun IssuesScreen(
         // From a board column: the column's status, priority, group or label.
         val colKey = col?.first?.takeIf { !view.list && !lanes }
         val colStatus = colKey?.takeIf { view.groupBy == IssueRules.GroupBy.STATUS }
-        IssueEditor(null, list, tasks, starting = false, offline = offline, onDismiss = { adding = false }, onOpenTask = {}, onStartAgent = {},
+        IssueEditor(null, list, byTaskId, starting = false, offline = offline, onDismiss = { adding = false }, onOpenTask = {}, onStartAgent = {},
             defaults = IssueDefaults(
                 status = colStatus ?: if (forMe) "todo" else if (forAgent) "progress" else "backlog",
                 assignee = if (forAgent) "agent" else if (forMe) list.me else null,
@@ -545,7 +545,7 @@ class IssueDefaults(val status: String, val assignee: String?, val group: String
 private fun IssueEditor(
     issue: Issue?,
     list: IssueList,
-    tasks: List<TaskItem>,
+    byTaskId: Map<String, TaskItem>,
     starting: Boolean,
     offline: Boolean,
     onDismiss: () -> Unit,
@@ -564,8 +564,8 @@ private fun IssueEditor(
     var labels by remember { mutableStateOf((issue?.labels ?: defaults?.labels).orEmpty().toSet()) }
     var due by remember { mutableStateOf(issue?.due) }
     var remind by remember { mutableStateOf(issue?.remind.orEmpty().toSet()) }
-    val agentTask = issue?.agentTask?.let { id -> tasks.firstOrNull { it.id == id } }?.takeIf { it.status != "archived" }
-    val from = issue?.taskId?.let { id -> tasks.firstOrNull { it.id == id } }?.takeIf { it.id != issue.agentTask }
+    val agentTask = issue?.agentTask?.let(byTaskId::get)?.takeIf { it.status != "archived" }
+    val from = issue?.taskId?.let(byTaskId::get)?.takeIf { it.id != issue.agentTask }
     // Choosing "Agent" starts one (unless one is on it already); the issue then follows the agent's task.
     val startsAgent = assignee == "agent" && agentTask == null && (issue == null || !IssueRules.closed(issue))
 
