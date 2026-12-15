@@ -2624,7 +2624,11 @@ enum RemindTime {
     }
 
     /// The tag on an agent's remind button: its time, or what the agent wrote.
-    static func tag(_ at: String?) -> String { at.flatMap { of($0) }.map(text) ?? at ?? "" }
+    static func tag(_ at: String?, atMs: Double? = nil) -> String { when(at, atMs: atMs).map(text) ?? at ?? "" }
+
+    /// The time of an agent's remind button: its `at` read here ("+2h", ISO), else the time the server read when the
+    /// card went up (`atMs`: "tomorrow 9:00", "fri 14:00" and other words only web/when.ts reads).
+    static func when(_ at: String?, atMs: Double?) -> Double? { at.flatMap { of($0) } ?? atMs }
 }
 
 

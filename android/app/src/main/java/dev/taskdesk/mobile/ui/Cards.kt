@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.taskdesk.mobile.RemindTimes
 import androidx.compose.ui.unit.dp
 import dev.taskdesk.mobile.Cards
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -374,11 +375,14 @@ fun OpenDoneCard(card: ChatEvent, a: CardActions) {
         if (chips.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             chips.forEach { i -> AssistChip(onClick = { a.remindStep(i) }, label = { Text(steps[i].label) }, leadingIcon = { Icon(Icons.Filled.Notifications, null, Modifier.size(16.dp)) }) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The buttons wrap onto a new line where the card is narrow; each keeps one line.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ticked.isNotEmpty()) Button(onClick = { a.next(card, ticked); ticked = emptyList() }) { Text(if (ticked.size == 1) tr("Go on") else tr("Go on with {n}", "n" to ticked.size)) }
             if (remindMain) Button(onClick = { a.remindStep(s.remind[0]) }) {
                 Icon(Icons.Filled.Notifications, null, Modifier.size(16.dp))
-                Text(" " + steps[s.remind[0]].label)
+                // The time the server read when the card went up ("Remind me tomorrow 9:00"), else the agent's label.
+                val first = steps[s.remind[0]]
+                Text(" " + (first.atMs?.let { tr("Remind me {when}", "when" to RemindTimes.text(it.toLong())) } ?: first.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(onClick = a.archive) { Text(tr("Archive##verb")) }
         }
